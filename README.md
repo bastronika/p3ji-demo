@@ -1,3 +1,3 @@
 # Demo tampilan situs P3JI
 
-Salinan statis dengan data contoh. Halaman admin dan pengiriman formulir tidak aktif.
+Salinan statis dengan data contoh. Pengiriman formulir tidak aktif. Halaman admin terenkripsi dan dibuka dengan sandi.
