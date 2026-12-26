@@ -22,17 +22,6 @@
       kata = teks.split(' ').map(k => { const s = document.createElement('span'); s.textContent = k; lihat.append(s, ' '); return s; });
       isi.append(baca, lihat);
     }
-    // Rambu besar yang gambarnya mengikuti manfaat yang sedang dibaca
-    const pin = $('.manfaat-pin'), butir = pin ? $$('.manfaat > li', pin) : [];
-    let rambu = [];
-    if (butir.length) {
-      const plat = document.createElement('div'); plat.className = 'rambu-besar'; plat.setAttribute('aria-hidden', 'true');
-      const muka = document.createElement('div'); plat.append(muka);
-      rambu = butir.map(li => { const s = $('svg', li).cloneNode(true); s.setAttribute('class', 'gbr'); $$('path,circle', s).forEach(x => x.setAttribute('pathLength', '1')); muka.append(s); return s; });
-      $('.manfaat', pin).before(plat);
-    }
-    const alat = ['marka', 'pendukung', 'rambu', 'guardrail', 'apill', 'teknologi', 'pju'].map(b => $(`.scene a[href$="=${b}"]`));
-    let aktif = -1;
     const hitung = () => {
       const t = innerHeight;
       for (const b of bagian) {
@@ -41,12 +30,7 @@
         p = Math.min(1, Math.max(0, p));
         if (Math.abs(p - b.lama) < .001) continue;
         b.lama = p; b.el.style.setProperty('--p', p.toFixed(3));
-        if (b.el === isi) kata.forEach((k, i) => k.classList.toggle('terisi', p * kata.length > i));
-        if (b.jenis === 'lekat') alat.forEach((a, i) => a?.classList.toggle('menyala', p > .08 + i * .1));
-      }
-      if (butir.length) {
-        let n = 0; butir.forEach((li, i) => { if (li.getBoundingClientRect().top < t * .56) n = i; });
-        if (n !== aktif) { aktif = n; butir.forEach((li, i) => li.classList.toggle('kini', i === n)); rambu.forEach((s, i) => s.classList.toggle('kini', i === n)); }
+        if (isi && b.el.contains(isi)) kata.forEach((k, i) => k.classList.toggle('terisi', (p - .1) / .68 * kata.length > i));
       }
     };
     let antre = false;
@@ -54,8 +38,29 @@
     addEventListener('scroll', minta, { passive: true }); addEventListener('resize', minta); addEventListener('load', minta); hitung();
     const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('tampak'); io.unobserve(x.target); } }), { threshold: .25 });
     $$('[data-muncul]').forEach(x => io.observe(x));
+    // Galeri berjalan sendiri, jadi harus bisa dihentikan; di luar layar ia berhenti sendiri
+    const pgg = $('.panggung'), diam = $('[data-diam]');
+    if (pgg) {
+      diam.hidden = false;
+      diam.addEventListener('click', () => { diam.textContent = pgg.classList.toggle('diam') ? 'Jalankan galeri' : 'Jeda galeri'; });
+      new IntersectionObserver(([x]) => pgg.classList.toggle('jauh', !x.isIntersecting)).observe(pgg);
+    }
   }
   if (atas) { const g = () => atas.classList.toggle('bening', scrollY < 40); addEventListener('scroll', g, { passive: true }); g(); }
+
+  // Panel bidang: yang ditunjuk atau difokus melebar. Di layar sentuh, ketukan pertama membuka panel dan ketukan kedua membuka halamannya.
+  const panel = $$('.panel-bidang > li');
+  if (panel.length) {
+    const buka = li => panel.forEach(x => x.classList.toggle('buka', x === li));
+    buka(panel[0]);
+    let sentuh = false;
+    panel.forEach(li => {
+      li.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse') buka(li); });
+      li.addEventListener('pointerdown', ev => { sentuh = ev.pointerType !== 'mouse' && !li.classList.contains('buka'); });
+      li.addEventListener('focusin', () => { if (!sentuh) buka(li); });
+      li.addEventListener('click', ev => { if (sentuh && innerWidth > 1000) { ev.preventDefault(); buka(li); } sentuh = false; });
+    });
+  }
 
   // Banner video: hanya diputar jika pengunjung tidak meminta gerakan dikurangi atau hemat data
   const vid = $('.banner video');
